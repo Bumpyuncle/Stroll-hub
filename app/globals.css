@@ -1,26 +1,71 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+  Stroll Hub theme
+  Light, plain club site. The only strong colours are the room colours,
+  because they carry information (which kind of room a booking is in).
+  Typeface: Familjen Grotesk – made by Familjen STHLM, a Swedish studio.
+*/
+@theme {
+  --color-bg: #ffffff;
+  --color-surface: #f3f5f7;
+  --color-surface-2: #ffffff;
+  --color-border: #d9dee5;
+  --color-text: #1d2433;
+  --color-muted: #5b6475;
+  --color-primary: #0f7b5f;
+  --color-primary-hover: #0b624c;
+  --color-accent: #9a5b00;
+  --color-success: #1f8a4c;
+  --color-warning: #9a5b00;
+  --color-danger: #b42318;
+
+  /* One colour per room type */
+  --color-room-pc: #3653c9;
+  --color-room-console: #0f7b5f;
+  --color-room-board: #b7791f;
+  --color-room-lounge: #8a3f7a;
+
+  --font-sans: "Familjen Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: light;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-feature-settings: "tnum" 1; /* digits line up in times and tables */
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Reusable classes (Tailwind v4 custom utilities) */
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-[15px] font-semibold disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-primary text-white hover:bg-primary-hover;
+}
+@utility btn-secondary {
+  @apply btn border border-border bg-white text-text hover:bg-surface;
+}
+@utility btn-danger {
+  @apply btn border border-danger/40 bg-white text-danger hover:bg-danger/5;
+}
+@utility card {
+  @apply rounded-lg border border-border bg-white p-6;
+}
+@utility input {
+  @apply w-full rounded-md border border-border bg-white px-3 py-2 text-[15px] text-text placeholder:text-muted/70 focus:border-primary focus:outline-none;
+}
+@utility label {
+  @apply mb-1 block text-sm font-semibold text-text;
+}
+@utility badge {
+  @apply inline-flex items-center rounded px-1.5 py-0.5 text-xs font-semibold;
 }

@@ -108,7 +108,7 @@ async function main() {
   const events = await Promise.all([
     prisma.event.create({
       data: {
-        title: "Friday Night LAN",
+        title: "LAN Night",
         description: "Bring your friends and play all night. Snacks included.",
         category: "LAN",
         startTime: at(4, 18),
@@ -132,7 +132,7 @@ async function main() {
     }),
     prisma.event.create({
       data: {
-        title: "Board Game Sunday",
+        title: "Board Game Afternoon",
         description: "Try new games with other members. Beginners welcome!",
         category: "MEETUP",
         startTime: at(10, 12),
