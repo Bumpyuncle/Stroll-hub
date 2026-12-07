@@ -1,0 +1,121 @@
+// Stroll Hub – database schema
+// Docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  MEMBER
+  ADMIN
+}
+
+enum MembershipStatus {
+  UNPAID
+  PAID
+}
+
+enum RoomType {
+  PC
+  CONSOLE
+  BOARD_GAMES
+  LOUNGE
+}
+
+enum EventCategory {
+  TOURNAMENT
+  LAN
+  MEETUP
+  WORKSHOP
+}
+
+model User {
+  id               String           @id @default(cuid())
+  name             String
+  email            String           @unique
+  passwordHash     String
+  role             Role             @default(MEMBER)
+  membershipStatus MembershipStatus @default(UNPAID)
+  paidUntil        DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  bookings      Booking[]
+  registrations EventRegistration[]
+  createdEvents Event[]             @relation("EventCreator")
+}
+
+model Room {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String
+  type        RoomType
+  capacity    Int
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  bookings Booking[]
+  events   Event[]
+}
+
+model Booking {
+  id        String   @id @default(cuid())
+  startTime DateTime
+  endTime   DateTime
+  note      String?
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roomId String
+  room   Room   @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@index([roomId, startTime])
+  @@index([userId])
+}
+
+model Event {
+  id          String        @id @default(cuid())
+  title       String
+  description String
+  category    EventCategory
+  startTime   DateTime
+  endTime     DateTime
+  capacity    Int?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  roomId      String?
+  room        Room?   @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  createdById String
+  createdBy   User    @relation("EventCreator", fields: [createdById], references: [id])
+
+  registrations EventRegistration[]
+
+  @@index([startTime])
+}
+
+model EventRegistration {
+  createdAt DateTime @default(now())
+
+  userId  String
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventId String
+  event   Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@id([userId, eventId])
+}
+
+// Key/value settings that admins can change in the app,
+// e.g. turning the Discord daily summary on or off.
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
