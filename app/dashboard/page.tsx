@@ -46,8 +46,8 @@ export default async function DashboardPage() {
         <section>
           <div className="mb-3 flex items-baseline justify-between">
             <h2 className="text-xl font-bold">Your bookings</h2>
-            <Link href="/rooms" className="font-semibold text-primary hover:underline">
-              Book a room
+            <Link href="/bookings" className="font-semibold text-primary hover:underline">
+              Manage bookings
             </Link>
           </div>
           {bookings.length === 0 ? (

@@ -54,3 +54,33 @@ export function stockholmParts(date: Date) {
     hours: Number(get("hour")) + Number(get("minute")) / 60,
   };
 }
+
+// "2026-12-07" + 14 (Swedish time) -> the exact moment as a Date.
+// Works across summer/winter time by checking what Stockholm's clock
+// shows for a first guess and correcting by the difference.
+export function stockholmDate(dateKey: string, hour: number) {
+  const [y, m, d] = dateKey.split("-").map(Number);
+  const guess = Date.UTC(y, m - 1, d, hour);
+  const shownHour = stockholmParts(new Date(guess)).hours;
+  let offset = shownHour - hour;
+  if (offset < -12) offset += 24;
+  if (offset > 12) offset -= 24;
+  return new Date(guess - offset * 60 * 60 * 1000);
+}
+
+// Adds whole days to a "YYYY-MM-DD" key.
+export function addDays(dateKey: string, days: number) {
+  const [y, m, d] = dateKey.split("-").map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d + days));
+  return date.toISOString().slice(0, 10);
+}
+
+export function isDateKey(value: unknown): value is string {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
+// "Mon 7 Dec" for a "YYYY-MM-DD" key.
+export function formatDateKey(dateKey: string, style: "short" | "long" = "short") {
+  const date = stockholmDate(dateKey, 12);
+  return style === "long" ? formatLongDate(date) : formatDate(date);
+}
