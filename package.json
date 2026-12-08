@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "postinstall": "prisma generate",
-    "db:seed": "prisma db seed"
+    "db:seed": "prisma db seed",
+    "test": "tsx --test tests/format.test.ts tests/validation.test.ts tests/slots.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/familjen-grotesk": "^5.3.1",

@@ -8,6 +8,8 @@ import { requireAdmin } from "@/lib/dal";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { categories } from "@/lib/events";
 import { stockholmDate } from "@/lib/format";
+import { buildDailySummary, sendToDiscord } from "@/lib/discord";
+import { setBooleanSetting, SETTINGS } from "@/lib/settings";
 
 export type AdminFormState = { error?: string; fieldErrors?: Record<string, string[] | undefined> } | undefined;
 
@@ -145,4 +147,20 @@ export async function saveRoom(roomId: string | null, _prev: AdminFormState, for
   revalidatePath("/admin/rooms");
   revalidatePath("/");
   redirect("/admin/rooms");
+}
+
+/* ---------- Settings ---------- */
+
+export async function setDiscordSummary(enabled: boolean) {
+  await requireAdmin();
+  await setBooleanSetting(SETTINGS.discordDailySummary, enabled);
+  revalidatePath("/admin/settings");
+}
+
+export type SendResult = { ok?: boolean; error?: string } | undefined;
+
+export async function sendSummaryNow(): Promise<SendResult> {
+  await requireAdmin();
+  const result = await sendToDiscord(await buildDailySummary());
+  return result.ok ? { ok: true } : { error: result.error };
 }

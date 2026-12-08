@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { createBooking } from "@/app/actions/bookings";
-import type { Slot } from "@/lib/booking";
+import type { Slot } from "@/lib/slots";
 
 type Props = {
   roomId: string;

@@ -1,15 +1,10 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { CLOSE_HOUR, MAX_BOOKING_HOURS, OPEN_HOUR } from "@/lib/rules";
+import { CLOSE_HOUR, OPEN_HOUR } from "@/lib/rules";
 import { stockholmDate, stockholmParts } from "@/lib/format";
+import { computeMaxLength, type Slot } from "@/lib/slots";
 
-export type SlotStatus = "free" | "booked" | "mine" | "event" | "past";
-
-export type Slot = {
-  hour: number;
-  status: SlotStatus;
-  label?: string; // who booked it, or the event name
-};
+export type { Slot, SlotStatus } from "@/lib/slots";
 
 // Builds the day plan for one room: one slot per hour from opening to closing.
 export async function getRoomDay(roomId: string, dateKey: string, viewerId: string | null) {
@@ -56,16 +51,7 @@ export async function getRoomDay(roomId: string, dateKey: string, viewerId: stri
     }
   }
 
-  // For each free start hour: how many hours in a row are free (max 3).
-  const maxLength: Record<number, number> = {};
-  slots.forEach((slot, i) => {
-    if (slot.status !== "free") return;
-    let length = 0;
-    while (length < MAX_BOOKING_HOURS && slots[i + length]?.status === "free") length++;
-    maxLength[slot.hour] = length;
-  });
-
-  return { slots, maxLength };
+  return { slots, maxLength: computeMaxLength(slots) };
 }
 
 // Is the room in use right now, and until when?
