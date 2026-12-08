@@ -9,6 +9,7 @@ const links = [
   { href: "/admin/events", label: "Events" },
   { href: "/admin/rooms", label: "Rooms" },
   { href: "/admin/settings", label: "Settings" },
+  { href: "/admin/log", label: "Log" },
 ];
 
 export default function AdminNav() {

@@ -10,20 +10,23 @@ import { categories } from "@/lib/events";
 import { stockholmDate } from "@/lib/format";
 import { buildDailySummary, sendToDiscord } from "@/lib/discord";
 import { setBooleanSetting, SETTINGS } from "@/lib/settings";
+import { logAction } from "@/lib/audit";
+import { promoteWaitlist } from "@/lib/waitlist";
 
 export type AdminFormState = { error?: string; fieldErrors?: Record<string, string[] | undefined> } | undefined;
 
 /* ---------- Members ---------- */
 
 export async function setMembership(userId: string, status: "PAID" | "UNPAID") {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const paidUntil = new Date();
   paidUntil.setFullYear(paidUntil.getFullYear() + 1);
 
-  await prisma.user.update({
+  const member = await prisma.user.update({
     where: { id: userId },
     data: status === "PAID" ? { membershipStatus: "PAID", paidUntil } : { membershipStatus: "UNPAID", paidUntil: null },
   });
+  await logAction(admin.id, status === "PAID" ? "Marked as paid" : "Marked as not paid", member.name);
   revalidatePath("/admin/members");
   revalidatePath("/admin");
 }
@@ -32,7 +35,8 @@ export async function setRole(userId: string, role: "ADMIN" | "MEMBER") {
   const admin = await requireAdmin();
   // An admin can't remove their own admin role (so the club never loses its last admin by mistake).
   if (userId === admin.id) return;
-  await prisma.user.update({ where: { id: userId }, data: { role } });
+  const member = await prisma.user.update({ where: { id: userId }, data: { role } });
+  await logAction(admin.id, role === "ADMIN" ? "Made admin" : "Removed admin", member.name);
   revalidatePath("/admin/members");
 }
 
@@ -89,9 +93,15 @@ export async function saveEvent(eventId: string | null, _prev: AdminFormState, f
   };
 
   if (eventId) {
-    await prisma.event.update({ where: { id: eventId }, data });
+    await prisma.$transaction(async (tx) => {
+      await tx.event.update({ where: { id: eventId }, data });
+      // If the admin added spots, people on the waitlist move up.
+      await promoteWaitlist(tx, eventId);
+    });
+    await logAction(admin.id, "Edited event", d.title);
   } else {
     await prisma.event.create({ data: { ...data, createdById: admin.id } });
+    await logAction(admin.id, "Created event", d.title);
   }
 
   revalidatePath("/events");
@@ -101,8 +111,9 @@ export async function saveEvent(eventId: string | null, _prev: AdminFormState, f
 }
 
 export async function deleteEvent(eventId: string) {
-  await requireAdmin();
-  await prisma.event.delete({ where: { id: eventId } });
+  const admin = await requireAdmin();
+  const event = await prisma.event.delete({ where: { id: eventId } });
+  await logAction(admin.id, "Deleted event", event.title);
   revalidatePath("/events");
   revalidatePath("/admin/events");
   revalidatePath("/");
@@ -120,7 +131,7 @@ const roomSchema = z.object({
 });
 
 export async function saveRoom(roomId: string | null, _prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
-  await requireAdmin();
+  const admin = await requireAdmin();
 
   const parsed = roomSchema.safeParse({
     ...Object.fromEntries(formData),
@@ -142,6 +153,7 @@ export async function saveRoom(roomId: string | null, _prev: AdminFormState, for
     }
     throw error;
   }
+  await logAction(admin.id, roomId ? "Edited room" : "Created room", parsed.data.name);
 
   revalidatePath("/rooms");
   revalidatePath("/admin/rooms");
@@ -152,15 +164,17 @@ export async function saveRoom(roomId: string | null, _prev: AdminFormState, for
 /* ---------- Settings ---------- */
 
 export async function setDiscordSummary(enabled: boolean) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   await setBooleanSetting(SETTINGS.discordDailySummary, enabled);
+  await logAction(admin.id, enabled ? "Turned on Discord summary" : "Turned off Discord summary", "Settings");
   revalidatePath("/admin/settings");
 }
 
 export type SendResult = { ok?: boolean; error?: string } | undefined;
 
 export async function sendSummaryNow(): Promise<SendResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const result = await sendToDiscord(await buildDailySummary());
+  if (result.ok) await logAction(admin.id, "Sent Discord summary", "Settings");
   return result.ok ? { ok: true } : { error: result.error };
 }

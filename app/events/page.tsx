@@ -29,8 +29,8 @@ export default async function EventsPage({ searchParams }: PageProps<"/events">)
     orderBy: { startTime: show === "past" ? "desc" : "asc" },
     include: {
       room: { select: { name: true } },
-      _count: { select: { registrations: true } },
-      registrations: user ? { where: { userId: user.id }, select: { userId: true } } : false,
+      _count: { select: { registrations: { where: { status: "CONFIRMED" } } } },
+      registrations: user ? { where: { userId: user.id }, select: { status: true } } : false,
     },
   });
 
@@ -96,7 +96,7 @@ export default async function EventsPage({ searchParams }: PageProps<"/events">)
                 <EventRow
                   key={event.id}
                   event={event}
-                  signedUp={Array.isArray(event.registrations) && event.registrations.length > 0}
+                  myStatus={Array.isArray(event.registrations) ? event.registrations[0]?.status : undefined}
                 />
               ))}
             </ul>

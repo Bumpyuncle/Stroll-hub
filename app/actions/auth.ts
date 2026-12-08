@@ -7,6 +7,9 @@ import { prisma } from "@/lib/prisma";
 import { createSession, deleteSession } from "@/lib/session";
 import { loginSchema, signupSchema, type FormState } from "@/lib/validation";
 
+const MAX_LOGIN_ATTEMPTS = 5;
+const LOCK_MINUTES = 15;
+
 export async function signup(_state: FormState, formData: FormData): Promise<FormState> {
   const raw = {
     name: String(formData.get("name") ?? ""),
@@ -54,12 +57,37 @@ export async function login(_state: FormState, formData: FormData): Promise<Form
   }
 
   const user = await prisma.user.findUnique({ where: { email: parsed.data.email } });
+
+  // Locked after too many wrong passwords?
+  if (user?.lockedUntil && user.lockedUntil > new Date()) {
+    const minutes = Math.ceil((user.lockedUntil.getTime() - Date.now()) / 60_000);
+    return {
+      message: `Too many failed attempts. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`,
+      values: { email: raw.email },
+    };
+  }
+
   const passwordOk = user ? await bcrypt.compare(parsed.data.password, user.passwordHash) : false;
 
-  // Same message for wrong email and wrong password,
-  // so nobody can find out which emails are registered.
   if (!user || !passwordOk) {
+    if (user) {
+      // Count the failed attempt and lock the account when the limit is reached.
+      const attempts = user.failedLoginAttempts + 1;
+      await prisma.user.update({
+        where: { id: user.id },
+        data:
+          attempts >= MAX_LOGIN_ATTEMPTS
+            ? { failedLoginAttempts: 0, lockedUntil: new Date(Date.now() + LOCK_MINUTES * 60_000) }
+            : { failedLoginAttempts: attempts },
+      });
+    }
+    // Same message for wrong email and wrong password,
+    // so nobody can find out which emails are registered.
     return { message: "Wrong email or password", values: { email: raw.email } };
+  }
+
+  if (user.failedLoginAttempts > 0 || user.lockedUntil) {
+    await prisma.user.update({ where: { id: user.id }, data: { failedLoginAttempts: 0, lockedUntil: null } });
   }
 
   await createSession(user.id, user.role);

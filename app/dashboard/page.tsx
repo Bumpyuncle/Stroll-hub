@@ -84,6 +84,7 @@ export default async function DashboardPage() {
                   </Link>
                   <p className="text-sm text-muted">
                     {formatDate(r.event.startTime)} {formatTimeRange(r.event.startTime, r.event.endTime)}
+                    {r.status === "WAITLISTED" && <span className="text-warning">, on waitlist</span>}
                   </p>
                 </li>
               ))}
@@ -104,6 +105,9 @@ export default async function DashboardPage() {
           <dt className="text-muted">Member since</dt>
           <dd>{formatDate(user.createdAt)}</dd>
         </dl>
+        <Link href="/profile" className="btn-secondary mt-4">
+          Edit profile
+        </Link>
       </section>
     </div>
   );

@@ -7,7 +7,8 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/dal";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { CLOSE_HOUR, MAX_BOOKING_HOURS, MAX_DAYS_AHEAD, OPEN_HOUR } from "@/lib/rules";
-import { addDays, stockholmDate, stockholmParts } from "@/lib/format";
+import { addDays, formatDate, formatTimeRange, stockholmDate, stockholmParts } from "@/lib/format";
+import { logAction } from "@/lib/audit";
 
 export type BookingResult = { error?: string } | undefined;
 
@@ -101,6 +102,11 @@ export async function createBooking(roomId: string, _prev: BookingResult, formDa
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") {
       return { error: "Many people booked at once. Try again." };
     }
+    // Last line of defence: the database constraint "booking_no_overlap"
+    // (see prisma/migrations) refuses overlapping bookings in the same room.
+    if (String(error).includes("booking_no_overlap") || String((error as { cause?: unknown })?.cause).includes("booking_no_overlap")) {
+      return { error: "Someone else has booked part of that time. Pick another time." };
+    }
     throw error;
   }
 
@@ -120,6 +126,18 @@ export async function cancelBooking(bookingId: string): Promise<void> {
   const allowed = booking.userId === user.id || user.role === "ADMIN";
   if (!allowed || booking.endTime < new Date()) return;
 
-  await prisma.booking.delete({ where: { id: bookingId } });
+  const deleted = await prisma.booking.delete({
+    where: { id: bookingId },
+    include: { room: { select: { name: true } }, user: { select: { name: true } } },
+  });
+  // Log it when an admin cancels someone else's booking.
+  if (booking.userId !== user.id) {
+    await logAction(
+      user.id,
+      "Cancelled booking",
+      `${deleted.user.name}, ${deleted.room.name}, ${formatDate(deleted.startTime)} ${formatTimeRange(deleted.startTime, deleted.endTime)}`,
+    );
+  }
   refresh(booking.roomId);
+  revalidatePath("/admin");
 }

@@ -16,6 +16,24 @@ export const signupSchema = z
     path: ["confirmPassword"],
   });
 
+const passwordRule = z
+  .string()
+  .min(8, "Password must be at least 8 characters")
+  .regex(/[a-zA-Z]/, "Password must contain a letter")
+  .regex(/[0-9]/, "Password must contain a number");
+
+export const profileSchema = z.object({
+  name: z.string().trim().min(2, "Name must be at least 2 characters").max(50),
+});
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Enter your current password"),
+    newPassword: passwordRule,
+    confirmPassword: z.string(),
+  })
+  .refine((d) => d.newPassword === d.confirmPassword, { message: "Passwords do not match", path: ["confirmPassword"] });
+
 export const loginSchema = z.object({
   email: z.email("Enter a valid email address").trim().toLowerCase(),
   password: z.string().min(1, "Enter your password"),

@@ -7,12 +7,13 @@ import { updateEventSignup } from "@/app/actions/events";
 type Props = {
   eventId: string;
   loggedIn: boolean;
-  signedUp: boolean;
+  myStatus: "CONFIRMED" | "WAITLISTED" | null;
+  waitlistPosition: number | null;
   isFull: boolean;
   hasEnded: boolean;
 };
 
-export default function EventSignup({ eventId, loggedIn, signedUp, isFull, hasEnded }: Props) {
+export default function EventSignup({ eventId, loggedIn, myStatus, waitlistPosition, isFull, hasEnded }: Props) {
   const [state, action, pending] = useActionState(updateEventSignup.bind(null, eventId), undefined);
 
   if (hasEnded) {
@@ -37,17 +38,35 @@ export default function EventSignup({ eventId, loggedIn, signedUp, isFull, hasEn
 
   return (
     <form action={action} className="space-y-3">
-      {signedUp ? (
+      {myStatus === "CONFIRMED" && (
         <>
           {!state?.success && <p className="font-semibold text-primary">You&apos;re signed up.</p>}
           <button type="submit" name="intent" value="cancel" disabled={pending} className="btn-danger w-full">
             {pending ? "Cancelling..." : "Cancel my spot"}
           </button>
         </>
-      ) : (
-        <button type="submit" name="intent" value="signup" disabled={pending || isFull} className="btn-primary w-full">
-          {isFull ? "Event is full" : pending ? "Signing up..." : "Sign up"}
-        </button>
+      )}
+
+      {myStatus === "WAITLISTED" && (
+        <>
+          {!state?.success && (
+            <p className="font-semibold text-warning">
+              You&apos;re number {waitlistPosition} on the waitlist. You get a spot automatically if someone cancels.
+            </p>
+          )}
+          <button type="submit" name="intent" value="cancel" disabled={pending} className="btn-secondary w-full">
+            {pending ? "Leaving..." : "Leave waitlist"}
+          </button>
+        </>
+      )}
+
+      {myStatus === null && (
+        <>
+          {isFull && <p className="text-sm text-muted">The event is full. Join the waitlist to get the next free spot.</p>}
+          <button type="submit" name="intent" value="signup" disabled={pending} className="btn-primary w-full">
+            {pending ? "Signing up..." : isFull ? "Join waitlist" : "Sign up"}
+          </button>
+        </>
       )}
 
       {state?.error && (

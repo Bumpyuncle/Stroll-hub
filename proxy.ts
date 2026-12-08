@@ -4,7 +4,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { decrypt } from "@/lib/session";
 
-const protectedRoutes = ["/dashboard", "/admin", "/bookings"];
+const protectedRoutes = ["/dashboard", "/admin", "/bookings", "/profile"];
 
 export default async function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname;

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/dal";
+import { promoteWaitlist } from "@/lib/waitlist";
 import { Prisma } from "@/lib/generated/prisma/client";
 
 export type ActionResult = { error?: string; success?: string } | undefined;
@@ -23,23 +24,24 @@ async function signUp(eventId: string): Promise<ActionResult> {
   if (!event) return { error: "This event no longer exists." };
   if (event.endTime < new Date()) return { error: "This event has already ended." };
 
+  let status: "CONFIRMED" | "WAITLISTED" = "CONFIRMED";
+  let position = 0;
+
   try {
     // Count and insert in one serializable transaction, so two people
     // can't take the last spot at the same time.
     await prisma.$transaction(
       async (tx) => {
-        const taken = await tx.eventRegistration.count({ where: { eventId } });
-        if (event.capacity !== null && taken >= event.capacity) {
-          throw new Error("EVENT_FULL");
+        const confirmed = await tx.eventRegistration.count({ where: { eventId, status: "CONFIRMED" } });
+        if (event.capacity !== null && confirmed >= event.capacity) {
+          status = "WAITLISTED";
+          position = (await tx.eventRegistration.count({ where: { eventId, status: "WAITLISTED" } })) + 1;
         }
-        await tx.eventRegistration.create({ data: { userId: user.id, eventId } });
+        await tx.eventRegistration.create({ data: { userId: user.id, eventId, status } });
       },
       { isolationLevel: "Serializable" },
     );
   } catch (error) {
-    if (error instanceof Error && error.message === "EVENT_FULL") {
-      return { error: "The event is full." };
-    }
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       if (error.code === "P2002") return { error: "You are already signed up." };
       if (error.code === "P2034") return { error: "Many people signed up at once. Try again." };
@@ -48,20 +50,28 @@ async function signUp(eventId: string): Promise<ActionResult> {
   }
 
   refresh(eventId);
-  return { success: "You're signed up. See you there!" };
+  return status === "CONFIRMED"
+    ? { success: "You're signed up. See you there!" }
+    : { success: `The event is full, so you're on the waitlist as number ${position}. You get a spot automatically if someone cancels.` };
 }
 
 async function cancel(eventId: string): Promise<ActionResult> {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const { count } = await prisma.eventRegistration.deleteMany({
-    where: { userId: user.id, eventId },
-  });
-  if (count === 0) return { error: "You weren't signed up for this event." };
+  const removed = await prisma.$transaction(
+    async (tx) => {
+      const { count } = await tx.eventRegistration.deleteMany({ where: { userId: user.id, eventId } });
+      // A spot may have opened up: give it to the first person on the waitlist.
+      if (count > 0) await promoteWaitlist(tx, eventId);
+      return count;
+    },
+    { isolationLevel: "Serializable" },
+  );
+  if (removed === 0) return { error: "You weren't signed up for this event." };
 
   refresh(eventId);
-  return { success: "Your spot is cancelled." };
+  return { success: "Done. You're no longer signed up." };
 }
 
 // One action for the sign-up form. The button that was clicked

@@ -7,7 +7,7 @@ export default async function UpcomingEvents() {
     where: { endTime: { gte: new Date() } },
     orderBy: { startTime: "asc" },
     take: 4,
-    include: { room: { select: { name: true } }, _count: { select: { registrations: true } } },
+    include: { room: { select: { name: true } }, _count: { select: { registrations: { where: { status: "CONFIRMED" } } } } },
   });
 
   return (

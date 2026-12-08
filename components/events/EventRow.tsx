@@ -14,11 +14,11 @@ type Props = {
     room: { name: string } | null;
     _count: { registrations: number };
   };
-  signedUp?: boolean;
+  myStatus?: "CONFIRMED" | "WAITLISTED";
 };
 
 // One event in a list: date on the left, details in the middle, spots on the right.
-export default function EventRow({ event, signedUp }: Props) {
+export default function EventRow({ event, myStatus }: Props) {
   const d = stockholmParts(event.startTime);
   const spotsLeft = event.capacity ? event.capacity - event._count.registrations : null;
 
@@ -37,10 +37,11 @@ export default function EventRow({ event, signedUp }: Props) {
           </p>
         </div>
         <div className="shrink-0 self-center text-right text-sm">
-          {signedUp && <p className="font-semibold text-primary">You&apos;re going</p>}
+          {myStatus === "CONFIRMED" && <p className="font-semibold text-primary">You&apos;re going</p>}
+          {myStatus === "WAITLISTED" && <p className="font-semibold text-warning">On waitlist</p>}
           {spotsLeft !== null && (
             <p className={spotsLeft > 0 ? "text-muted" : "text-danger"}>
-              {spotsLeft > 0 ? `${spotsLeft} spots left` : "Full"}
+              {spotsLeft > 0 ? `${spotsLeft} spots left` : "Full, waitlist open"}
             </p>
           )}
         </div>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { roomTypeInfo } from "@/lib/rooms";
 import { formatDate, formatTimeRange } from "@/lib/format";
+import { cancelBooking } from "@/app/actions/bookings";
 
 export const metadata: Metadata = { title: "Admin" };
 
@@ -113,7 +114,10 @@ export default async function AdminOverviewPage() {
                   <th className="py-2 pr-4 font-semibold">When</th>
                   <th className="py-2 pr-4 font-semibold">Room</th>
                   <th className="py-2 pr-4 font-semibold">Member</th>
-                  <th className="py-2 font-semibold">Note</th>
+                  <th className="py-2 pr-4 font-semibold">Note</th>
+                  <th className="py-2 font-semibold">
+                    <span className="sr-only">Actions</span>
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -124,7 +128,14 @@ export default async function AdminOverviewPage() {
                     </td>
                     <td className="py-2 pr-4">{b.room.name}</td>
                     <td className="py-2 pr-4">{b.user.name}</td>
-                    <td className="py-2 text-muted">{b.note ?? ""}</td>
+                    <td className="py-2 pr-4 text-muted">{b.note ?? ""}</td>
+                    <td className="py-2 text-right">
+                      <form action={cancelBooking.bind(null, b.id)}>
+                        <button type="submit" className="btn-danger px-3 py-1">
+                          Cancel
+                        </button>
+                      </form>
+                    </td>
                   </tr>
                 ))}
               </tbody>

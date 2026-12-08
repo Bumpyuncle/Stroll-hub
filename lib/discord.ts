@@ -21,7 +21,7 @@ export async function buildDailySummary(now = new Date()) {
     prisma.event.findMany({
       where: { startTime: { lt: dayEnd }, endTime: { gt: dayStart } },
       orderBy: { startTime: "asc" },
-      include: { room: { select: { name: true } }, _count: { select: { registrations: true } } },
+      include: { room: { select: { name: true } }, _count: { select: { registrations: { where: { status: "CONFIRMED" } } } } },
     }),
     prisma.room.findMany({
       where: { isActive: true },

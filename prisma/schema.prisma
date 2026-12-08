@@ -27,6 +27,11 @@ enum RoomType {
   LOUNGE
 }
 
+enum RegistrationStatus {
+  CONFIRMED
+  WAITLISTED
+}
+
 enum EventCategory {
   TOURNAMENT
   LAN
@@ -45,9 +50,14 @@ model User {
   createdAt        DateTime         @default(now())
   updatedAt        DateTime         @updatedAt
 
+  // Brute-force protection: the account is locked for a while after too many wrong passwords.
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime?
+
   bookings      Booking[]
   registrations EventRegistration[]
   createdEvents Event[]             @relation("EventCreator")
+  auditLogs     AuditLog[]
 }
 
 model Room {
@@ -93,8 +103,8 @@ model Event {
 
   roomId      String?
   room        Room?   @relation(fields: [roomId], references: [id], onDelete: SetNull)
-  createdById String
-  createdBy   User    @relation("EventCreator", fields: [createdById], references: [id])
+  createdById String?
+  createdBy   User?   @relation("EventCreator", fields: [createdById], references: [id], onDelete: SetNull)
 
   registrations EventRegistration[]
 
@@ -102,7 +112,9 @@ model Event {
 }
 
 model EventRegistration {
-  createdAt DateTime @default(now())
+  createdAt DateTime           @default(now())
+  // CONFIRMED = has a spot. WAITLISTED = in line, moved up when someone cancels.
+  status    RegistrationStatus @default(CONFIRMED)
 
   userId  String
   user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -110,6 +122,7 @@ model EventRegistration {
   event   Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
 
   @@id([userId, eventId])
+  @@index([eventId, status, createdAt])
 }
 
 // Key/value settings that admins can change in the app,
@@ -118,4 +131,17 @@ model Setting {
   key       String   @id
   value     String
   updatedAt DateTime @updatedAt
+}
+
+// Log of admin actions (who changed what, and when).
+model AuditLog {
+  id        String   @id @default(cuid())
+  action    String
+  details   String
+  createdAt DateTime @default(now())
+
+  actorId String?
+  actor   User?   @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
 }

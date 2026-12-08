@@ -31,10 +31,13 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
   const [event, user] = await Promise.all([getEvent(id), getCurrentUser()]);
   if (!event) notFound();
 
-  const taken = event.registrations.length;
+  const confirmed = event.registrations.filter((r) => r.status === "CONFIRMED");
+  const waitlist = event.registrations.filter((r) => r.status === "WAITLISTED");
+  const taken = confirmed.length;
   const isFull = event.capacity !== null && taken >= event.capacity;
   const hasEnded = event.endTime < new Date();
-  const signedUp = Boolean(user && event.registrations.some((r) => r.user.id === user.id));
+  const mine = user ? event.registrations.find((r) => r.user.id === user.id) : undefined;
+  const waitlistPosition = mine?.status === "WAITLISTED" ? waitlist.findIndex((r) => r.user.id === user?.id) + 1 : null;
 
   return (
     <div className="space-y-8">
@@ -63,7 +66,10 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
               )}
             </dd>
             <dt className="text-muted">Spots</dt>
-            <dd>{event.capacity ? `${taken} of ${event.capacity} taken` : `${taken} signed up, no limit`}</dd>
+            <dd>
+              {event.capacity ? `${taken} of ${event.capacity} taken` : `${taken} signed up, no limit`}
+              {waitlist.length > 0 && `, ${waitlist.length} on the waitlist`}
+            </dd>
           </dl>
 
           <p className="mt-6 max-w-[65ch] whitespace-pre-line text-lg">{event.description}</p>
@@ -74,7 +80,8 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
             <EventSignup
               eventId={event.id}
               loggedIn={Boolean(user)}
-              signedUp={signedUp}
+              myStatus={mine?.status ?? null}
+              waitlistPosition={waitlistPosition}
               isFull={isFull}
               hasEnded={hasEnded}
             />
@@ -88,7 +95,7 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
               <p className="text-sm text-muted">Nobody yet. Be the first.</p>
             ) : (
               <ul className="space-y-1 text-[15px]">
-                {event.registrations.map((r) => (
+                {confirmed.map((r) => (
                   <li key={r.user.id}>
                     {r.user.name}
                     {r.user.id === user.id && <span className="text-muted"> (you)</span>}

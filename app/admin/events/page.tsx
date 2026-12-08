@@ -3,14 +3,23 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { categoryLabel } from "@/lib/events";
 import { formatDate, formatTimeRange } from "@/lib/format";
+import Pagination, { getPage } from "@/components/Pagination";
 
 export const metadata: Metadata = { title: "Manage events" };
 
-export default async function AdminEventsPage() {
-  const events = await prisma.event.findMany({
-    orderBy: { startTime: "desc" },
-    include: { room: { select: { name: true } }, _count: { select: { registrations: true } } },
-  });
+const PAGE_SIZE = 20;
+
+export default async function AdminEventsPage({ searchParams }: PageProps<"/admin/events">) {
+  const { page, skip, take } = getPage((await searchParams).page, PAGE_SIZE);
+  const [events, total] = await Promise.all([
+    prisma.event.findMany({
+      orderBy: { startTime: "desc" },
+      skip,
+      take,
+      include: { room: { select: { name: true } }, _count: { select: { registrations: { where: { status: "CONFIRMED" } } } } },
+    }),
+    prisma.event.count(),
+  ]);
   const now = new Date();
 
   return (
@@ -60,6 +69,8 @@ export default async function AdminEventsPage() {
           </tbody>
         </table>
       </div>
+
+      <Pagination page={page} pageCount={Math.ceil(total / PAGE_SIZE)} href={(p) => `/admin/events?page=${p}`} />
     </div>
   );
 }

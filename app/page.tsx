@@ -4,11 +4,16 @@ import { CLOSE_HOUR, OPEN_HOUR } from "@/lib/rules";
 import TodayBoard from "@/components/home/TodayBoard";
 import UpcomingEvents from "@/components/home/UpcomingEvents";
 
-export default async function HomePage() {
-  const user = await getCurrentUser();
+export default async function HomePage({ searchParams }: PageProps<"/">) {
+  const [user, query] = await Promise.all([getCurrentUser(), searchParams]);
 
   return (
     <div className="space-y-14">
+      {query.deleted === "1" && (
+        <p role="status" className="rounded-md bg-surface px-4 py-3">
+          Your account and all your data have been deleted.
+        </p>
+      )}
       <section className="grid gap-8 md:grid-cols-[1fr_20rem] md:items-end">
         <div>
           <h1 className="text-4xl font-bold leading-tight tracking-tight sm:text-5xl">Stroll Gaming Association</h1>

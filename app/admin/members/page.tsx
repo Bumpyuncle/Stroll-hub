@@ -3,9 +3,12 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/dal";
 import { setMembership, setRole } from "@/app/actions/admin";
 import { formatDate } from "@/lib/format";
+import Pagination, { getPage } from "@/components/Pagination";
 import type { Prisma } from "@/lib/generated/prisma/client";
 
 export const metadata: Metadata = { title: "Members" };
+
+const PAGE_SIZE = 20;
 
 export default async function AdminMembersPage({ searchParams }: PageProps<"/admin/members">) {
   const admin = await requireAdmin();
@@ -20,11 +23,26 @@ export default async function AdminMembersPage({ searchParams }: PageProps<"/adm
     ...(status ? { membershipStatus: status } : {}),
   };
 
-  const members = await prisma.user.findMany({
-    where,
-    orderBy: { name: "asc" },
-    include: { _count: { select: { bookings: true, registrations: true } } },
-  });
+  const { page, skip, take } = getPage(params.page, PAGE_SIZE);
+
+  const [members, total] = await Promise.all([
+    prisma.user.findMany({
+      where,
+      orderBy: { name: "asc" },
+      skip,
+      take,
+      include: { _count: { select: { bookings: true, registrations: true } } },
+    }),
+    prisma.user.count({ where }),
+  ]);
+
+  const pageHref = (p: number) => {
+    const qs = new URLSearchParams();
+    if (q) qs.set("q", q);
+    if (status) qs.set("status", status);
+    qs.set("page", String(p));
+    return `/admin/members?${qs}`;
+  };
 
   return (
     <div className="space-y-6">
@@ -51,7 +69,7 @@ export default async function AdminMembersPage({ searchParams }: PageProps<"/adm
       </form>
 
       <p className="text-sm text-muted">
-        {members.length} {members.length === 1 ? "member" : "members"}
+        {total} {total === 1 ? "member" : "members"}
       </p>
 
       <div className="overflow-x-auto">
@@ -107,6 +125,8 @@ export default async function AdminMembersPage({ searchParams }: PageProps<"/adm
           </tbody>
         </table>
       </div>
+      <Pagination page={page} pageCount={Math.ceil(total / PAGE_SIZE)} href={pageHref} />
+
       <p className="text-sm text-muted">&quot;Mark as paid&quot; makes the membership valid for one year from today.</p>
     </div>
   );

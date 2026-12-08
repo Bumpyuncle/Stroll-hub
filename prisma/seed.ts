@@ -18,6 +18,7 @@ function at(days: number, hour: number) {
 
 async function main() {
   console.log("Clearing old data...");
+  await prisma.auditLog.deleteMany();
   await prisma.eventRegistration.deleteMany();
   await prisma.booking.deleteMany();
   await prisma.event.deleteMany();
@@ -149,7 +150,7 @@ async function main() {
         category: "WORKSHOP",
         startTime: at(14, 17),
         endTime: at(14, 19),
-        capacity: 6,
+        capacity: 2,
         roomId: streamRoom.id,
         createdById: admin.id,
       },
@@ -164,6 +165,10 @@ async function main() {
       { userId: members[2].id, eventId: events[1].id },
       { userId: members[3].id, eventId: events[2].id },
       { userId: members[4].id, eventId: events[2].id },
+      // "Intro to Streaming" is full (2 spots), so Elin is on the waitlist.
+      { userId: members[0].id, eventId: events[3].id },
+      { userId: members[1].id, eventId: events[3].id },
+      { userId: members[2].id, eventId: events[3].id, status: "WAITLISTED" },
     ],
   });
 
@@ -180,6 +185,14 @@ async function main() {
 
   await prisma.setting.create({
     data: { key: "discordDailySummary", value: "true" },
+  });
+
+  await prisma.auditLog.createMany({
+    data: [
+      { actorId: admin.id, action: "Created room", details: "PC Arena" },
+      { actorId: admin.id, action: "Marked as paid", details: "Sara Lind" },
+      { actorId: admin.id, action: "Created event", details: "LAN Night" },
+    ],
   });
 
   console.log("Done! Log in with admin@stroll.gg / password123");
