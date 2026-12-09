@@ -58,6 +58,8 @@ model User {
   registrations EventRegistration[]
   createdEvents Event[]             @relation("EventCreator")
   auditLogs     AuditLog[]
+  payments      Payment[]
+  resetTokens   PasswordResetToken[]
 }
 
 model Room {
@@ -144,4 +146,34 @@ model AuditLog {
   actor   User?   @relation(fields: [actorId], references: [id], onDelete: SetNull)
 
   @@index([createdAt])
+}
+
+// A paid membership fee (via Stripe Checkout).
+model Payment {
+  id              String   @id @default(cuid())
+  amount          Int // in öre: 30000 = 300 kr
+  currency        String
+  stripeSessionId String   @unique // makes activation idempotent: one session = one payment
+  createdAt       DateTime @default(now())
+
+  // Kept for bookkeeping even if the member deletes the account.
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+}
+
+// One-time links for "Forgot password". Only a SHA-256 hash of the token is
+// stored, so a leaked database can't be used to reset anyone's password.
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import AutoRefresh from "@/components/AutoRefresh";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -39,7 +40,7 @@ export default async function RoomPage({ params, searchParams }: PageProps<"/roo
   const canBook = Boolean(user && (user.membershipStatus === "PAID" || user.role === "ADMIN"));
   const cantBookReason = !user
     ? "Log in as a paying member to book this room."
-    : "Your membership isn't paid yet. Pay the fee to a board member to start booking.";
+    : "Your membership isn't paid yet. Pay the fee on your membership page to start booking.";
 
   const days = Array.from({ length: 14 }, (_, i) => addDays(today, i));
 
@@ -102,6 +103,8 @@ export default async function RoomPage({ params, searchParams }: PageProps<"/roo
             .
           </p>
         )}
+
+        <AutoRefresh seconds={30} />
 
         <RoomDayPlanner
           // A new key after every change resets the form (picked hour, length).

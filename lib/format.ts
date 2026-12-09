@@ -84,3 +84,8 @@ export function formatDateKey(dateKey: string, style: "short" | "long" = "short"
   const date = stockholmDate(dateKey, 12);
   return style === "long" ? formatLongDate(date) : formatDate(date);
 }
+
+// "9 December 2027" – for dates that can be next year, like paid-until.
+export function formatFullDate(date: Date) {
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: TIME_ZONE }).format(date);
+}

@@ -9,7 +9,8 @@
     "lint": "eslint",
     "postinstall": "prisma generate",
     "db:seed": "prisma db seed",
-    "test": "tsx --test tests/format.test.ts tests/validation.test.ts tests/slots.test.ts"
+    "test": "tsx --test tests/format.test.ts tests/validation.test.ts tests/slots.test.ts",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@fontsource-variable/familjen-grotesk": "^5.3.1",
@@ -22,10 +23,13 @@
     "pg": "^8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "resend": "^6.43.0",
     "server-only": "^0.0.1",
+    "stripe": "^23.3.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/pg": "^8.23.1",

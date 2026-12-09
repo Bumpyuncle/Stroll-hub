@@ -31,6 +31,11 @@ export default function LoginForm() {
         autoComplete="current-password"
         errors={state?.errors?.password}
       />
+      <p className="-mt-2 text-right text-sm">
+        <Link href="/forgot-password" className="text-primary hover:underline">
+          Forgot password?
+        </Link>
+      </p>
 
       <button type="submit" disabled={pending} className="btn-primary w-full">
         {pending ? "Logging in..." : "Log in"}

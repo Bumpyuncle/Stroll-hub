@@ -1,4 +1,5 @@
 import Link from "next/link";
+import AutoRefresh from "@/components/AutoRefresh";
 import { getCurrentUser } from "@/lib/dal";
 import { CLOSE_HOUR, OPEN_HOUR } from "@/lib/rules";
 import TodayBoard from "@/components/home/TodayBoard";
@@ -32,7 +33,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
               <p className="mt-1 text-sm text-muted">
                 {user.membershipStatus === "PAID"
                   ? "Your membership is paid. You can book rooms."
-                  : "Your membership isn't paid yet, so you can't book rooms."}
+                  : "Your membership isn't paid yet. Pay it on your membership page to book rooms."}
               </p>
               <Link href="/rooms" className="btn-primary mt-4 w-full">
                 Book a room
@@ -54,6 +55,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         </div>
       </section>
 
+      <AutoRefresh seconds={30} />
       <TodayBoard showNames={Boolean(user)} />
 
       <UpcomingEvents />

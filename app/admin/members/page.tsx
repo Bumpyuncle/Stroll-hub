@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/dal";
 import { setMembership, setRole } from "@/app/actions/admin";
-import { formatDate } from "@/lib/format";
+import { formatFullDate } from "@/lib/format";
 import Pagination, { getPage } from "@/components/Pagination";
 import type { Prisma } from "@/lib/generated/prisma/client";
 
@@ -97,7 +97,7 @@ export default async function AdminMembersPage({ searchParams }: PageProps<"/adm
                   </td>
                   <td className="py-3 pr-4">
                     <p className={isPaid ? "text-success" : "text-warning"}>{isPaid ? "Paid" : "Not paid"}</p>
-                    {isPaid && m.paidUntil && <p className="text-sm text-muted">until {formatDate(m.paidUntil)}</p>}
+                    {isPaid && m.paidUntil && <p className="text-sm text-muted">until {formatFullDate(m.paidUntil)}</p>}
                   </td>
                   <td className="py-3 pr-4">{m.role === "ADMIN" ? "Admin" : "Member"}</td>
                   <td className="py-3 pr-4 text-sm text-muted">
@@ -127,7 +127,10 @@ export default async function AdminMembersPage({ searchParams }: PageProps<"/adm
       </div>
       <Pagination page={page} pageCount={Math.ceil(total / PAGE_SIZE)} href={pageHref} />
 
-      <p className="text-sm text-muted">&quot;Mark as paid&quot; makes the membership valid for one year from today.</p>
+      <p className="text-sm text-muted">
+        Members can pay by card on their membership page. Use &quot;Mark as paid&quot; for cash or Swish. It makes the
+        membership valid for one year from today.
+      </p>
     </div>
   );
 }

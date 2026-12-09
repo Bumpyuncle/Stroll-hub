@@ -33,7 +33,7 @@ export async function createBooking(roomId: string, _prev: BookingResult, formDa
 
   // Rule: only paying members (and admins) can book.
   if (user.membershipStatus !== "PAID" && user.role !== "ADMIN") {
-    return { error: "Only paying members can book rooms. Pay your fee to a board member first." };
+    return { error: "Only paying members can book rooms. Pay the fee on your membership page first." };
   }
 
   const parsed = bookingSchema.safeParse({

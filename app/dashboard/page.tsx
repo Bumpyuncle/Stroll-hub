@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/dal";
-import { formatDate, formatTimeRange } from "@/lib/format";
+import { formatDate, formatFullDate, formatTimeRange } from "@/lib/format";
 
 export const metadata: Metadata = { title: "My page" };
 
@@ -37,9 +37,12 @@ export default async function DashboardPage() {
           }`}
         >
           {isPaid && user.paidUntil
-            ? `Membership paid until ${formatDate(user.paidUntil)}.`
-            : "Membership not paid. Pay the fee to a board member to start booking rooms."}
+            ? `Membership paid until ${formatFullDate(user.paidUntil)}.`
+            : "Membership not paid. Pay the fee to start booking rooms."}
         </p>
+        <Link href="/membership" className="ml-3 font-semibold text-primary hover:underline">
+          {isPaid ? "Membership and receipts" : "Pay membership"}
+        </Link>
       </div>
 
       <div className="grid gap-10 md:grid-cols-2">

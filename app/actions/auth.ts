@@ -6,6 +6,8 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { createSession, deleteSession } from "@/lib/session";
 import { loginSchema, signupSchema, type FormState } from "@/lib/validation";
+import { sendEmail, welcomeEmail } from "@/lib/email";
+import { getSiteUrl } from "@/lib/site";
 
 const MAX_LOGIN_ATTEMPTS = 5;
 const LOCK_MINUTES = 15;
@@ -40,6 +42,9 @@ export async function signup(_state: FormState, formData: FormData): Promise<For
   const user = await prisma.user.create({
     data: { name, email, passwordHash },
   });
+
+  // A failed email never stops the sign-up (sendEmail doesn't throw).
+  await sendEmail(user.email, "Welcome to Stroll", welcomeEmail(user.name, await getSiteUrl()));
 
   await createSession(user.id, user.role);
   redirect("/dashboard");

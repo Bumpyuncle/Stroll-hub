@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import AutoRefresh from "@/components/AutoRefresh";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/dal";
@@ -36,10 +37,15 @@ export default async function RoomsPage() {
         </p>
       ) : !canBook ? (
         <p className="rounded-md bg-warning/10 px-4 py-3 text-warning">
-          Your membership isn&apos;t paid yet. You can look at free times, but you need to pay the fee before you can book.
+          Your membership isn&apos;t paid yet. You can look at free times, but you need to{" "}
+          <Link href="/membership" className="font-semibold underline">
+            pay the fee
+          </Link>{" "}
+          before you can book.
         </p>
       ) : null}
 
+      <AutoRefresh seconds={30} />
       <ul className="divide-y divide-border border-y border-border">
         {rooms.map((room, i) => {
           const info = roomTypeInfo[room.type];

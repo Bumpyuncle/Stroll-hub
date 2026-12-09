@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { roomTypeInfo } from "@/lib/rooms";
 import { formatDate, formatTimeRange } from "@/lib/format";
 import { cancelBooking } from "@/app/actions/bookings";
+import { formatKronor } from "@/lib/stripe";
 
 export const metadata: Metadata = { title: "Admin" };
 
@@ -12,7 +13,8 @@ export default async function AdminOverviewPage() {
   const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
   const weekAhead = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
 
-  const [members, paid, admins, upcomingBookings, upcomingEvents, rooms, recentBookings, unpaidList] = await Promise.all([
+  const yearStart = new Date(now.getFullYear(), 0, 1);
+  const [members, paid, admins, upcomingBookings, upcomingEvents, rooms, recentBookings, unpaidList, income] = await Promise.all([
     prisma.user.count(),
     prisma.user.count({ where: { membershipStatus: "PAID" } }),
     prisma.user.count({ where: { role: "ADMIN" } }),
@@ -34,6 +36,7 @@ export default async function AdminOverviewPage() {
       select: { id: true, name: true, email: true },
       take: 5,
     }),
+    prisma.payment.aggregate({ where: { createdAt: { gte: yearStart } }, _sum: { amount: true }, _count: true }),
   ]);
 
   // Booked hours per room over the last 30 days (plus anything booked ahead).
@@ -57,6 +60,10 @@ export default async function AdminOverviewPage() {
           <dd className="font-semibold">{members - paid}</dd>
           <dt className="text-muted">Admins</dt>
           <dd className="font-semibold">{admins}</dd>
+          <dt className="text-muted">Card payments this year</dt>
+          <dd className="font-semibold">
+            {income._count} ({formatKronor(income._sum.amount ?? 0)})
+          </dd>
           <dt className="text-muted">Upcoming events</dt>
           <dd className="font-semibold">{upcomingEvents}</dd>
         </dl>
