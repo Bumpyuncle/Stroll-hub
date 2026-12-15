@@ -43,6 +43,7 @@ export default async function EditEventPage({ params }: PageProps<"/admin/events
           endHour: end.dateKey === start.dateKey ? Math.ceil(end.hours) : 24,
           capacity: event.capacity,
           roomId: event.roomId,
+          imageUrl: event.imageUrl,
         }}
       />
 

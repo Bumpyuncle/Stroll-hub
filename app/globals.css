@@ -46,7 +46,7 @@ body {
 
 /* Reusable classes (Tailwind v4 custom utilities) */
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-[15px] font-semibold disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[15px] font-semibold disabled:cursor-not-allowed disabled:opacity-50;
 }
 @utility btn-primary {
   @apply btn bg-primary text-white hover:bg-primary-hover;

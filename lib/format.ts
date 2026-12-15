@@ -89,3 +89,20 @@ export function formatDateKey(dateKey: string, style: "short" | "long" = "short"
 export function formatFullDate(date: Date) {
   return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: TIME_ZONE }).format(date);
 }
+
+export function formatWeekday(date: Date) {
+  return new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: TIME_ZONE }).format(date);
+}
+
+export function formatMonth(date: Date) {
+  return new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: TIME_ZONE }).format(date);
+}
+
+// "Today", "Tomorrow" or "Friday", for things happening soon.
+export function relativeDay(date: Date, now = new Date()) {
+  const day = stockholmParts(date).dateKey;
+  const today = stockholmParts(now).dateKey;
+  if (day === today) return "Today";
+  if (day === addDays(today, 1)) return "Tomorrow";
+  return formatWeekday(date);
+}

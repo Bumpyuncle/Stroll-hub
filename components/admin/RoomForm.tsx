@@ -1,12 +1,13 @@
 "use client";
 
 import { useActionState } from "react";
+import ImageField from "@/components/admin/ImageField";
 import { saveRoom } from "@/app/actions/admin";
 import { roomTypeLabels } from "@/lib/rooms-shared";
 
 type Props = {
   roomId: string | null;
-  defaults?: { name: string; description: string; type: string; capacity: number; isActive: boolean };
+  defaults?: { name: string; description: string; type: string; capacity: number; isActive: boolean; imageUrl?: string | null };
 };
 
 function FieldError({ messages }: { messages?: string[] }) {
@@ -62,6 +63,8 @@ export default function RoomForm({ roomId, defaults }: Props) {
           <FieldError messages={e?.capacity} />
         </div>
       </div>
+
+      <ImageField currentUrl={defaults?.imageUrl} errors={e?.image} />
 
       <label className="flex items-center gap-2">
         <input type="checkbox" name="isActive" defaultChecked={defaults?.isActive ?? true} className="h-4 w-4 accent-primary" />

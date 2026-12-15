@@ -3,14 +3,14 @@ import Logo from "@/components/Logo";
 import { getCurrentUser } from "@/lib/dal";
 import { logout } from "@/app/actions/auth";
 
-const linkClass = "rounded-md px-3 py-2 text-[15px] text-muted hover:bg-surface hover:text-text";
+const linkClass = "rounded-full px-3.5 py-2 text-[15px] text-muted hover:bg-surface hover:text-text";
 
 export default async function Navbar() {
   const user = await getCurrentUser();
 
   return (
-    <header className="border-b border-border bg-white">
-      <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+    <header className="bg-bg">
+      <nav className="mx-auto flex h-[76px] max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex items-center gap-6">
           <Logo />
           <div className="hidden items-center gap-1 sm:flex">
@@ -45,9 +45,8 @@ export default async function Navbar() {
               <Link href="/login" className={linkClass}>
                 Log in
               </Link>
-              <Link href="/signup" className="btn-primary ml-2">
-                <span className="sm:hidden">Join</span>
-                <span className="hidden sm:inline">Become a member</span>
+              <Link href="/signup" className="btn ml-2 bg-text text-white hover:bg-[#2B3447]">
+                Join Stroll
               </Link>
             </>
           )}

@@ -6,6 +6,8 @@ import { getCurrentUser } from "@/lib/dal";
 import { categoryLabel } from "@/lib/events";
 import { formatLongDate, formatTimeRange } from "@/lib/format";
 import EventSignup from "@/components/events/EventSignup";
+import Cover from "@/components/ui/Cover";
+import { categoryColor } from "@/lib/events";
 
 async function getEvent(id: string) {
   return prisma.event.findUnique({
@@ -44,6 +46,17 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
       <Link href="/events" className="text-[15px] text-muted hover:text-text hover:underline">
         Back to events
       </Link>
+
+      {event.imageUrl && (
+        <Cover
+          src={event.imageUrl}
+          alt={event.title}
+          tint={categoryColor[event.category]}
+          sizes="(max-width: 1200px) 100vw, 1150px"
+          priority
+          className="aspect-[21/8] rounded-2xl"
+        />
+      )}
 
       <div className="grid gap-10 md:grid-cols-[1fr_18rem]">
         <article>

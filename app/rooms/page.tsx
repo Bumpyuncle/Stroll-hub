@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/dal";
 import { getRoomNowStatus } from "@/lib/booking";
 import { roomTypeInfo } from "@/lib/rooms";
+import Cover from "@/components/ui/Cover";
 import { formatTime } from "@/lib/format";
 import { MAX_BOOKING_HOURS, MAX_DAYS_AHEAD } from "@/lib/rules";
 
@@ -53,7 +54,13 @@ export default async function RoomsPage() {
           return (
             <li key={room.id}>
               <Link href={`/rooms/${room.id}`} className="flex gap-5 py-5 hover:bg-surface sm:px-2">
-                <span aria-hidden className={`mt-1.5 h-3 w-3 shrink-0 rounded-sm ${info.bg}`} />
+                <Cover
+                  src={room.imageUrl}
+                  alt=""
+                  tint={info.tint}
+                  sizes="128px"
+                  className="h-24 w-32 shrink-0 rounded-xl"
+                />
                 <div className="min-w-0 flex-1">
                   <p className="text-lg font-semibold">{room.name}</p>
                   <p className="text-muted">{room.description}</p>

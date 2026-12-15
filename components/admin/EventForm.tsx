@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import ImageField from "@/components/admin/ImageField";
 import { saveEvent } from "@/app/actions/admin";
 import { categories, categoryLabel } from "@/lib/events";
 
@@ -16,6 +17,7 @@ type Props = {
     endHour: number;
     capacity: number | null;
     roomId: string | null;
+    imageUrl?: string | null;
   };
 };
 
@@ -116,6 +118,8 @@ export default function EventForm({ eventId, rooms, defaults }: Props) {
           <FieldError messages={e?.endHour} />
         </div>
       </div>
+
+      <ImageField currentUrl={defaults?.imageUrl} errors={e?.image} />
 
       <div className="max-w-48">
         <label htmlFor="capacity" className="label">

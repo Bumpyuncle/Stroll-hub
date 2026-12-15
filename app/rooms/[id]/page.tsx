@@ -9,6 +9,7 @@ import { roomTypeInfo } from "@/lib/rooms";
 import { MAX_DAYS_AHEAD } from "@/lib/rules";
 import { addDays, formatDate, formatDateKey, formatTimeRange, isDateKey, stockholmParts } from "@/lib/format";
 import RoomDayPlanner from "@/components/rooms/RoomDayPlanner";
+import Cover from "@/components/ui/Cover";
 
 export async function generateMetadata({ params }: PageProps<"/rooms/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -49,6 +50,17 @@ export default async function RoomPage({ params, searchParams }: PageProps<"/roo
       <Link href="/rooms" className="text-[15px] text-muted hover:text-text hover:underline">
         All rooms
       </Link>
+
+      {room.imageUrl && (
+        <Cover
+          src={room.imageUrl}
+          alt={room.name}
+          tint={info.tint}
+          sizes="(max-width: 1200px) 100vw, 1150px"
+          priority
+          className="aspect-[21/7] rounded-2xl"
+        />
+      )}
 
       <div>
         <p className={`font-semibold ${info.text}`}>{info.label}</p>

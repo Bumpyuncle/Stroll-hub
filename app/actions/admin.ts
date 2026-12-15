@@ -12,6 +12,22 @@ import { buildDailySummary, sendToDiscord } from "@/lib/discord";
 import { setBooleanSetting, SETTINGS } from "@/lib/settings";
 import { logAction } from "@/lib/audit";
 import { promoteWaitlist } from "@/lib/waitlist";
+import { deleteImage, uploadImage, UploadError } from "@/lib/uploads";
+
+// Uploads a new photo if one was chosen, or removes the old one if asked.
+// Returns undefined when the photo should stay as it is.
+async function photoChange(formData: FormData, folder: "rooms" | "events", currentUrl: string | null) {
+  const uploaded = await uploadImage(formData.get("image"), folder);
+  if (uploaded) {
+    await deleteImage(currentUrl);
+    return uploaded;
+  }
+  if (formData.get("removeImage") === "on") {
+    await deleteImage(currentUrl);
+    return null;
+  }
+  return undefined;
+}
 
 export type AdminFormState = { error?: string; fieldErrors?: Record<string, string[] | undefined> } | undefined;
 
@@ -62,7 +78,16 @@ const eventSchema = z
 export async function saveEvent(eventId: string | null, _prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
   const admin = await requireAdmin();
 
-  const parsed = eventSchema.safeParse(Object.fromEntries(formData));
+  const parsed = eventSchema.safeParse({
+    title: formData.get("title"),
+    description: formData.get("description"),
+    category: formData.get("category"),
+    date: formData.get("date"),
+    startHour: formData.get("startHour"),
+    endHour: formData.get("endHour"),
+    capacity: formData.get("capacity") ?? "",
+    roomId: formData.get("roomId") ?? "",
+  });
   if (!parsed.success) {
     return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
   }
@@ -82,7 +107,17 @@ export async function saveEvent(eventId: string | null, _prev: AdminFormState, f
     }
   }
 
+  const current = eventId ? await prisma.event.findUnique({ where: { id: eventId }, select: { imageUrl: true } }) : null;
+  let imageUrl: string | null | undefined;
+  try {
+    imageUrl = await photoChange(formData, "events", current?.imageUrl ?? null);
+  } catch (error) {
+    if (error instanceof UploadError) return { fieldErrors: { image: [error.message] } };
+    throw error;
+  }
+
   const data = {
+    ...(imageUrl !== undefined ? { imageUrl } : {}),
     title: d.title,
     description: d.description,
     category: d.category as (typeof categories)[number],
@@ -113,6 +148,7 @@ export async function saveEvent(eventId: string | null, _prev: AdminFormState, f
 export async function deleteEvent(eventId: string) {
   const admin = await requireAdmin();
   const event = await prisma.event.delete({ where: { id: eventId } });
+  await deleteImage(event.imageUrl);
   await logAction(admin.id, "Deleted event", event.title);
   revalidatePath("/events");
   revalidatePath("/admin/events");
@@ -134,18 +170,31 @@ export async function saveRoom(roomId: string | null, _prev: AdminFormState, for
   const admin = await requireAdmin();
 
   const parsed = roomSchema.safeParse({
-    ...Object.fromEntries(formData),
+    name: formData.get("name"),
+    description: formData.get("description"),
+    type: formData.get("type"),
+    capacity: formData.get("capacity"),
     isActive: formData.get("isActive"),
   });
   if (!parsed.success) {
     return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
   }
 
+  const current = roomId ? await prisma.room.findUnique({ where: { id: roomId }, select: { imageUrl: true } }) : null;
+  let imageUrl: string | null | undefined;
+  try {
+    imageUrl = await photoChange(formData, "rooms", current?.imageUrl ?? null);
+  } catch (error) {
+    if (error instanceof UploadError) return { fieldErrors: { image: [error.message] } };
+    throw error;
+  }
+  const data = { ...parsed.data, ...(imageUrl !== undefined ? { imageUrl } : {}) };
+
   try {
     if (roomId) {
-      await prisma.room.update({ where: { id: roomId }, data: parsed.data });
+      await prisma.room.update({ where: { id: roomId }, data });
     } else {
-      await prisma.room.create({ data: parsed.data });
+      await prisma.room.create({ data });
     }
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {

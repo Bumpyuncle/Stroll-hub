@@ -29,6 +29,7 @@ export default async function EditRoomPage({ params }: PageProps<"/admin/rooms/[
           type: room.type,
           capacity: room.capacity,
           isActive: room.isActive,
+          imageUrl: room.imageUrl,
         }}
       />
     </div>
